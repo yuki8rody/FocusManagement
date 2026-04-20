@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="集中切れログ" />
+  <title>集中切れログ</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <style>
+    :root{
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --line:#e2e8f0;
+      --text:#0f172a;
+      --muted:#64748b;
+      --accent:#0f172a;
+      --soft:#eef2ff;
+      --danger:#7f1d1d;
+      --radius:20px;
+      --shadow:0 10px 24px rgba(15,23,42,.06);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif}
+    body{padding:14px; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom));}
+    .app{max-width:980px;margin:0 auto;display:grid;gap:14px}
+    .grid{display:grid;gap:14px}
+    .two-col{grid-template-columns:1fr}
+    @media (min-width:860px){ .two-col{grid-template-columns:1.02fr 1.18fr} }
+    .card{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow)}
+    .card-inner{padding:18px}
+    .title{font-size:28px;line-height:1.1;font-weight:750;letter-spacing:-.02em;margin:0}
+    .sub{color:var(--muted);font-size:14px;line-height:1.6;margin-top:8px}
+    .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 12px;background:#f1f5f9;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+    .row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+    .stack{display:grid;gap:12px}
+    .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="datetime-local"], textarea{
+      width:100%;border:1px solid var(--line);border-radius:16px;padding:14px 14px;
+      font:inherit;color:var(--text);background:#fff;
+    }
+    textarea{min-height:104px;resize:vertical}
+    .btnbar{display:grid;grid-template-columns:1fr;gap:10px}
+    @media (min-width:540px){ .btnbar{grid-template-columns:1fr 1fr} }
+    button, .buttonish{
+      appearance:none;border:none;background:var(--accent);color:#fff;border-radius:18px;padding:13px 16px;
+      font:inherit;font-weight:650;cursor:pointer;box-shadow:none
+    }
+    button.secondary, .buttonish.secondary{background:#fff;color:var(--text);border:1px solid var(--line)}
+    button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:8px 10px;border-radius:12px}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    @media (min-width:640px){ .stats{grid-template-columns:repeat(3,1fr)} }
+    .stat{border:1px solid var(--line);border-radius:20px;padding:14px;background:#fff}
+    .stat .k{font-size:13px;color:var(--muted)}
+    .stat .v{font-size:30px;font-weight:760;line-height:1;margin-top:8px;letter-spacing:-.03em}
+    .stat .s{font-size:12px;color:var(--muted);margin-top:6px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px}
+    .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#f8fafc;border:1px solid var(--line);border-radius:18px;padding:6px}
+    .tab{background:transparent;color:var(--muted);border:0;padding:11px 8px;border-radius:14px}
+    .tab.active{background:#fff;color:var(--text);border:1px solid var(--line)}
+    .chartWrap{border:1px solid var(--line);border-radius:22px;padding:14px;background:#fff}
+    .chartTitle{font-weight:700}
+    .chartSub{font-size:13px;color:var(--muted);margin-top:4px}
+    .chart{height:260px;margin-top:14px;display:flex;align-items:flex-end;gap:8px;padding:8px 4px 0 4px;border-bottom:1px solid var(--line)}
+    .barCol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px}
+    .barValue{font-size:11px;color:var(--muted);height:14px}
+    .bar{width:100%;max-width:44px;background:linear-gradient(180deg,#334155 0%, #0f172a 100%);border-radius:12px 12px 0 0;min-height:3px}
+    .bar.zero{background:#cbd5e1}
+    .barLabel{font-size:11px;color:var(--muted);line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .tableWrap{overflow:hidden;border-radius:22px;border:1px solid var(--line);background:#fff}
+    .tableScroll{max-height:520px;overflow:auto}
+    table{width:100%;border-collapse:collapse}
+    thead th{position:sticky;top:0;background:#f8fafc;color:#475569;font-weight:700;font-size:13px;text-align:left;padding:12px}
+    tbody td{border-top:1px solid var(--line);padding:12px;vertical-align:top;font-size:14px}
+    td.when{white-space:nowrap;color:#0f172a}
+    td.note{color:#334155}
+    .muted{color:var(--muted)}
+    .empty{padding:32px 16px;border:1px dashed var(--line);border-radius:22px;text-align:center;color:var(--muted);background:#fff}
+    .storage{border:1px dashed var(--line);border-radius:20px;padding:14px;background:#fff}
+    .storage strong{display:block;margin-bottom:6px}
+    .footerNote{font-size:12px;color:var(--muted);line-height:1.6}
+    .danger{color:var(--danger)}
+    .inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .hidden{display:none !important}
+    .pill{font-size:12px;background:#f8fafc;border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="grid two-col">
+      <section class="card">
+        <div class="card-inner stack">
+          <div class="row">
+            <div>
+              <h1 class="title">集中切れログ</h1>
+              <div class="sub">気づいた瞬間に叩き込むだけ。集計はあとで勝手に見える。余計な盛りはいらない。</div>
+            </div>
+            <div class="badge">📱 iPhone向け</div>
+          </div>
+
+          <div class="stack" style="border:1px solid var(--line);border-radius:22px;padding:14px;background:#fff">
+            <div style="font-weight:700">記録を追加</div>
+            <div class="field">
+              <label for="timestampInput">日時</label>
+              <input id="timestampInput" type="datetime-local" />
+            </div>
+            <div class="field">
+              <label for="noteInput">メモ</label>
+              <textarea id="noteInput" placeholder="例：SNSを開いた / 眠気 / 別のことを考え始めた"></textarea>
+            </div>
+            <div class="btnbar">
+              <button id="saveBtn">この内容で記録</button>
+              <button id="nowBtn" class="secondary">今の時刻を入れる</button>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="k">今日の件数</div>
+              <div class="v" id="todayCount">0</div>
+              <div class="s">今日だけの記録数</div>
+            </div>
+            <div class="stat">
+              <div class="k">総記録数</div>
+              <div class="v" id="totalCount">0</div>
+              <div class="s">保存済みの件数</div>
+            </div>
+            <div class="stat">
+              <div class="k">保存先</div>
+              <div class="v" id="storageMode" style="font-size:22px">端末内</div>
+              <div class="s">IndexedDB</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="csvBtn" class="secondary">CSV書き出し</button>
+            <button id="jsonExportBtn" class="secondary">JSONバックアップ</button>
+            <button id="jsonImportBtn" class="secondary">JSON復元</button>
+            <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+
+          <div class="storage">
+            <strong>データ保管の考え方</strong>
+            <div class="sub" style="margin-top:0">
+              いまは <b>この端末のブラウザ内</b> に保存。かなり軽いし、オフラインでも動く。
+              ただし、端末初期化・ブラウザデータ削除・別端末利用では自動同期されない。
+              だから <b>CSV</b> は集計確認用、<b>JSONバックアップ</b> は退避・移行用にしてある。
+            </div>
+          </div>
+
+          <div class="footerNote">
+            iPhoneでは Safari で開いて共有 → 「ホーム画面に追加」。ホーム画面アイコンから起動すると、だいぶアプリ面する。
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-inner stack">
+          <div>
+            <div class="title" style="font-size:28px">集計ダッシュボード</div>
+            <div class="sub">日・週・月・年で切り替え</div>
+          </div>
+
+          <div class="tabs" id="tabs">
+            <button class="tab active" data-tab="day">日</button>
+            <button class="tab" data-tab="week">週</button>
+            <button class="tab" data-tab="month">月</button>
+            <button class="tab" data-tab="year">年</button>
+          </div>
+
+          <div id="summaryStats" class="stats"></div>
+          <div id="chartBox" class="chartWrap"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-inner stack">
+        <div class="row">
+          <div>
+            <div class="title" style="font-size:28px">記録一覧</div>
+            <div class="sub">新しい順</div>
+          </div>
+          <div class="pill"><span id="entryCountPill">0</span>件</div>
+        </div>
+        <div id="tableArea"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB_NAME = "focus-break-log-db";
+    const STORE_NAME = "entries";
+    const DB_VERSION = 1;
+    let state = {
+      entries: [],
+      activeTab: "day",
+    };
+
+    function randomId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function pad(n){ return String(n).padStart(2,"0"); }
+    function toInputValue(date){
+      const y = date.getFullYear();
+      const m = pad(date.getMonth()+1);
+      const d = pad(date.getDate());
+      const hh = pad(date.getHours());
+      const mm = pad(date.getMinutes());
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+    function formatDateTime(iso){
+      return new Date(iso).toLocaleString("ja-JP", {
+        year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit"
+      });
+    }
+    function startOfDay(date){
+      const d = new Date(date); d.setHours(0,0,0,0); return d;
+    }
+    function startOfWeek(date){
+      const d = startOfDay(date);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate()+diff);
+      return d;
+    }
+    function startOfMonth(date){ return new Date(date.getFullYear(), date.getMonth(), 1); }
+    function startOfYear(date){ return new Date(date.getFullYear(), 0, 1); }
+    function addDays(date,n){ const d = new Date(date); d.setDate(d.getDate()+n); return d; }
+    function addWeeks(date,n){ return addDays(date, n*7); }
+    function addMonths(date,n){ const d = new Date(date); d.setMonth(d.getMonth()+n); return d; }
+    function addYears(date,n){ const d = new Date(date); d.setFullYear(d.getFullYear()+n); return d; }
+
+    function getPeriodStart(date, granularity){
+      if (granularity === "day") return startOfDay(date);
+      if (granularity === "week") return startOfWeek(date);
+      if (granularity === "month") return startOfMonth(date);
+      return startOfYear(date);
+    }
+    function getPeriodKey(date, granularity){
+      if (granularity === "day") {
+        return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+      }
+      if (granularity === "week") {
+        const s = startOfWeek(date);
+        const e = addDays(s, 6);
+        return `${s.getFullYear()}-${pad(s.getMonth()+1)}-${pad(s.getDate())}_${e.getFullYear()}-${pad(e.getMonth()+1)}-${pad(e.getDate())}`;
+      }
+      if (granularity === "month") {
+        return `${date.getFullYear()}-${pad(date.getMonth()+1)}`;
+      }
+      return String(date.getFullYear());
+    }
+    function getPeriodLabel(date, granularity){
+      if (granularity === "day") return `${date.getMonth()+1}/${date.getDate()}`;
+      if (granularity === "week") {
+        const s = startOfWeek(date); const e = addDays(s, 6);
+        return `${s.getMonth()+1}/${s.getDate()}–${e.getMonth()+1}/${e.getDate()}`;
+      }
+      if (granularity === "month") return `${date.getFullYear()}/${pad(date.getMonth()+1)}`;
+      return `${date.getFullYear()}年`;
+    }
+    function getPrevPeriodStart(date, granularity){
+      const current = getPeriodStart(date, granularity);
+      if (granularity === "day") return addDays(current,-1);
+      if (granularity === "week") return addWeeks(current,-1);
+      if (granularity === "month") return addMonths(current,-1);
+      return addYears(current,-1);
+    }
+    function getWindowSize(granularity){
+      if (granularity === "day") return 14;
+      if (granularity === "week") return 12;
+      if (granularity === "month") return 12;
+      return 6;
+    }
+    function buildRecentPeriods(granularity, count, anchor=new Date()){
+      const currentStart = getPeriodStart(anchor, granularity);
+      const out = [];
+      for (let i=count-1; i>=0; i--){
+        let d = currentStart;
+        if (granularity === "day") d = addDays(currentStart,-i);
+        else if (granularity === "week") d = addWeeks(currentStart,-i);
+        else if (granularity === "month") d = addMonths(currentStart,-i);
+        else d = addYears(currentStart,-i);
+        out.push({
+          key: getPeriodKey(d, granularity),
+          label: getPeriodLabel(d, granularity),
+          start: d
+        });
+      }
+      return out;
+    }
+
+    function openDb(){
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            store.createIndex("timestampIso", "timestampIso", { unique: false });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function withStore(mode, fn){
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, mode);
+        const store = tx.objectStore(STORE_NAME);
+        const result = fn(store, tx);
+        tx.oncomplete = () => resolve(result);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    async function addEntry(entry){
+      await withStore("readwrite", (store) => store.put(entry));
+    }
+    async function getAllEntries(){
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const rows = Array.isArray(req.result) ? req.result : [];
+          rows.sort((a,b) => new Date(b.timestampIso) - new Date(a.timestampIso));
+          resolve(rows);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function deleteEntry(id){
+      await withStore("readwrite", (store) => store.delete(id));
+    }
+    async function bulkImport(entries){
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        entries.forEach(entry => store.put(entry));
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    function countsBy(granularity){
+      const map = new Map();
+      state.entries.forEach(entry => {
+        const key = getPeriodKey(new Date(entry.timestampIso), granularity);
+        map.set(key, (map.get(key) || 0) + 1);
+      });
+      return map;
+    }
+
+    function renderOverview(){
+      const todayKey = getPeriodKey(new Date(), "day");
+      const todayCount = state.entries.filter(e => getPeriodKey(new Date(e.timestampIso), "day") === todayKey).length;
+      document.getElementById("todayCount").textContent = String(todayCount);
+      document.getElementById("totalCount").textContent = String(state.entries.length);
+      document.getElementById("entryCountPill").textContent = String(state.entries.length);
+    }
+
+    function renderSummary(){
+      const granularity = state.activeTab;
+      const counts = countsBy(granularity);
+      const now = new Date();
+      const currentStart = getPeriodStart(now, granularity);
+      const prevStart = getPrevPeriodStart(now, granularity);
+      const currentKey = getPeriodKey(currentStart, granularity);
+      const prevKey = getPeriodKey(prevStart, granularity);
+      const currentCount = counts.get(currentKey) || 0;
+      const prevCount = counts.get(prevKey) || 0;
+      const delta = currentCount - prevCount;
+
+      const periodName = granularity === "day" ? "今日" : granularity === "week" ? "今週" : granularity === "month" ? "今月" : "今年";
+      const prevName = granularity === "day" ? "前日" : granularity === "week" ? "前週" : granularity === "month" ? "前月" : "前年";
+      const trend = delta === 0 ? "変化なし" : `${delta > 0 ? "+" : ""}${delta}`;
+
+      document.getElementById("summaryStats").innerHTML = `
+        <div class="stat">
+          <div class="k">${periodName}</div>
+          <div class="v">${currentCount}</div>
+          <div class="s">${prevName}との差 ${trend}</div>
+        </div>
+        <div class="stat">
+          <div class="k">${prevName}</div>
+          <div class="v">${prevCount}</div>
+          <div class="s">比較用</div>
+        </div>
+        <div class="stat">
+          <div class="k">累計</div>
+          <div class="v">${state.entries.length}</div>
+          <div class="s">保存済みの記録件数</div>
+        </div>
+      `;
+
+      const periods = buildRecentPeriods(granularity, getWindowSize(granularity), now);
+      const series = periods.map(p => ({
+        label: p.label,
+        count: counts.get(p.key) || 0,
+      }));
+      const max = Math.max(1, ...series.map(x => x.count));
+      const rangeLabel = granularity === "day" ? "直近14日" : granularity === "week" ? "直近12週" : granularity === "month" ? "直近12か月" : "直近6年";
+
+      document.getElementById("chartBox").innerHTML = `
+        <div class="chartTitle">${periodName}ベースの推移</div>
+        <div class="chartSub">${rangeLabel}</div>
+        <div class="chart">
+          ${series.map(item => {
+            const h = Math.max(3, Math.round((item.count / max) * 180));
+            return `
+              <div class="barCol">
+                <div class="barValue">${item.count}</div>
+                <div class="bar ${item.count === 0 ? "zero" : ""}" style="height:${h}px"></div>
+                <div class="barLabel" title="${item.label}">${item.label}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderTable(){
+      const area = document.getElementById("tableArea");
+      if (!state.entries.length){
+        area.innerHTML = `<div class="empty">まだ記録なし。集中が切れたら、そこで記録。以上。</div>`;
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="tableWrap">
+          <div class="tableScroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>日時</th>
+                  <th>メモ</th>
+                  <th style="text-align:right">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.entries.map(entry => `
+                  <tr>
+                    <td class="when">${formatDateTime(entry.timestampIso)}</td>
+                    <td class="note">${entry.note ? escapeHtml(entry.note).replaceAll("\n","<br>") : '<span class="muted">（メモなし）</span>'}</td>
+                    <td style="text-align:right">
+                      <button class="ghost deleteBtn" data-id="${entry.id}">削除</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      area.querySelectorAll(".deleteBtn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-id");
+          await deleteEntry(id);
+          await refresh();
+        });
+      });
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#39;");
+    }
+
+    function exportCsv(){
+      const rows = [
+        ["日時", "メモ"],
+        ...state.entries.map(entry => [formatDateTime(entry.timestampIso), entry.note || ""])
+      ];
+      const csv = "\uFEFF" + rows.map(row => row.map(cell => `"${String(cell).replaceAll('"','""')}"`).join(",")).join("\r\n");
+      downloadBlob(csv, `focus_break_log_${todayStamp()}.csv`, "text/csv;charset=utf-8;");
+    }
+
+    function exportJson(){
+      const payload = {
+        app: "focus-break-log",
+        exportedAt: new Date().toISOString(),
+        entryCount: state.entries.length,
+        entries: state.entries,
+      };
+      downloadBlob(JSON.stringify(payload, null, 2), `focus_break_backup_${todayStamp()}.json`, "application/json");
+    }
+
+    function downloadBlob(content, filename, type){
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function todayStamp(){
+      const d = new Date();
+      return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+    }
+
+    async function importJsonFile(file){
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const entries = Array.isArray(data) ? data : data.entries;
+      if (!Array.isArray(entries)) throw new Error("JSON形式が違う");
+      const normalized = entries
+        .filter(x => x && x.timestampIso)
+        .map(x => ({
+          id: x.id || randomId(),
+          timestampIso: new Date(x.timestampIso).toISOString(),
+          note: String(x.note || ""),
+          createdAtIso: x.createdAtIso ? new Date(x.createdAtIso).toISOString() : new Date().toISOString(),
+        }));
+      await bulkImport(normalized);
+      await refresh();
+    }
+
+    async function refresh(){
+      state.entries = await getAllEntries();
+      renderOverview();
+      renderSummary();
+      renderTable();
+    }
+
+    async function saveCurrentEntry(){
+      const timestampInput = document.getElementById("timestampInput").value;
+      const note = document.getElementById("noteInput").value.trim();
+      const date = new Date(timestampInput);
+      if (Number.isNaN(date.getTime())) {
+        alert("日時が変。そこは入れて。");
+        return;
+      }
+      await addEntry({
+        id: randomId(),
+        timestampIso: date.toISOString(),
+        note,
+        createdAtIso: new Date().toISOString(),
+      });
+      document.getElementById("timestampInput").value = toInputValue(new Date());
+      document.getElementById("noteInput").value = "";
+      await refresh();
+    }
+
+    function bindEvents(){
+      document.getElementById("saveBtn").addEventListener("click", saveCurrentEntry);
+      document.getElementById("nowBtn").addEventListener("click", () => {
+        document.getElementById("timestampInput").value = toInputValue(new Date());
+      });
+      document.getElementById("csvBtn").addEventListener("click", exportCsv);
+      document.getElementById("jsonExportBtn").addEventListener("click", exportJson);
+      document.getElementById("jsonImportBtn").addEventListener("click", () => {
+        document.getElementById("jsonFileInput").click();
+      });
+      document.getElementById("jsonFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          await importJsonFile(file);
+          alert("復元した。");
+        } catch (err) {
+          console.error(err);
+          alert("JSONの読み込みに失敗。形式が変。");
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          state.activeTab = btn.getAttribute("data-tab");
+          renderSummary();
+        });
+      });
+    }
+
+    async function registerServiceWorker(){
+      if ("serviceWorker" in navigator) {
+        try {
+          await navigator.serviceWorker.register("./sw.js");
+        } catch (err) {
+          console.error("SW registration failed", err);
+        }
+      }
+    }
+
+    async function init(){
+      document.getElementById("timestampInput").value = toInputValue(new Date());
+      bindEvents();
+      await registerServiceWorker();
+      await refresh();
+    }
+    init();
+  </script>
+</body>
+</html>
